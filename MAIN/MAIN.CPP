@@ -1,8 +1,8 @@
-#include "..\\Gian07SrcFiles\\GIAN.h"
+#include "GIAN.h"
 #include <direct.h>
 
-extern const char *APP_CLASS = "GIAN07";
-extern const char *APP_NAME  = "秋霜玉";
+static constexpr wchar_t APP_CLASS[] = L"GIAN07";
+static constexpr wchar_t APP_NAME[] = L"秋霜玉";
 
 
 // プロトタイプ宣言 //
@@ -31,9 +31,9 @@ int PASCAL WinMain(HINSTANCE hInstance,HINSTANCE hPrevInstance,LPSTR lpCmdLine,i
 	DWORD		tempdw;
 
 	// 他のところで起動していたらそいつをRestoreする //
-	if(old_gian=FindWindow(APP_CLASS,NULL)){
+	if(old_gian=FindWindowW(APP_CLASS,NULL)){
 		SetForegroundWindow(old_gian);
-		SendMessage(old_gian,WM_SYSCOMMAND,SC_RESTORE,0);
+		SendMessageW(old_gian,WM_SYSCOMMAND,SC_RESTORE,0);
 		return FALSE;
 	}
 
@@ -54,12 +54,12 @@ int PASCAL WinMain(HINSTANCE hInstance,HINSTANCE hPrevInstance,LPSTR lpCmdLine,i
 	}
 
 	while(1){
-		if(PeekMessage(&msg,NULL,0,0,PM_NOREMOVE)){
-			if(!GetMessage(&msg,NULL,0,0)){
+		if(PeekMessageW(&msg,NULL,0,0,PM_NOREMOVE)){
+			if(!GetMessageW(&msg,NULL,0,0)){
 				return msg.wParam;
 			}
 			TranslateMessage(&msg);
-			DispatchMessage(&msg);
+			DispatchMessageW(&msg);
 		}
 		else if(bIsActive){
 			// １フレーム進める //
@@ -96,17 +96,13 @@ long FAR PASCAL WndProc(HWND hWnd,UINT message,WPARAM wParam,LPARAM lParam)
 			}
 		break;
 
-		case WM_SETCURSOR:
-			if(bMouseVisible) SetCursor(LoadCursor(NULL,IDC_ARROW));
-			else              SetCursor(NULL),ShowCursor(TRUE);
-		return 1;
-
 		case WM_ERASEBKGND:
 		return 1;
 
 		case WM_PAINT:
 			hdc = BeginPaint(hWnd,&ps);
 			EndPaint(hWnd,&ps);
+			if(DxObj.Back && !IsIconic(hWnd)) GrpFlip();
 		return 1;
 
 		// IME 関連のメッセージは無視 //
@@ -126,18 +122,18 @@ long FAR PASCAL WndProc(HWND hWnd,UINT message,WPARAM wParam,LPARAM lParam)
 		break;
 
 		case WM_SYSCOMMAND:
-			if(wParam == SC_CLOSE){
+			if((wParam & 0xFFF0) == SC_CLOSE){
 				ExitFlag = TRUE;
 				AppCleanup();
 				MoveWindow(hWndMain,0,0,0,0,TRUE);
 				ShowWindow(hWndMain,SW_HIDE);
 				DestroyWindow(hWndMain);
-				break;
+				return 0;
 			}
-			if(wParam == SC_RESTORE)	break;
-		return 1;
+			// Let Windows handle title-bar dragging, minimize and restore.
+        break;
 
-		case WM_SYSKEYDOWN:
+        case WM_SYSKEYDOWN:
 			if(ExitFlag) return 0;
 		break;
 
@@ -153,57 +149,39 @@ long FAR PASCAL WndProc(HWND hWnd,UINT message,WPARAM wParam,LPARAM lParam)
 		break;
 	}
 
-	return DefWindowProc(hWnd,message,wParam,lParam);
+	return DefWindowProcW(hWnd,message,wParam,lParam);
 }
 
 static BOOL AppInit(HINSTANCE hInstance,int nCmdShow)
 {
-	WNDCLASS	wc;
-	HMENU		hMenu;
+	SetProcessDPIAware();
+    WNDCLASSEXW wc = {};
+    wc.cbSize = sizeof(wc);
+    wc.style = CS_DBLCLKS;
+    wc.lpfnWndProc = WndProc;
+    wc.hInstance = hInstance;
+    wc.hIcon = LoadIconW(hInstance, MAKEINTRESOURCEW(101));
+    wc.hIconSm = (HICON)LoadImageW(hInstance, MAKEINTRESOURCEW(101), IMAGE_ICON,
+        GetSystemMetrics(SM_CXSMICON), GetSystemMetrics(SM_CYSMICON), LR_SHARED);
+    wc.hCursor = LoadCursorW(NULL, MAKEINTRESOURCEW(32512));
+    wc.hbrBackground = (HBRUSH)GetStockObject(BLACK_BRUSH);
+    wc.lpszClassName = APP_CLASS;
+    if(!RegisterClassExW(&wc)) return FALSE;
 
-	wc.style			= CS_DBLCLKS;							//
-	wc.lpfnWndProc		= WndProc;								//
-	wc.cbClsExtra		= 0;									//
-	wc.cbWndExtra		= 0;									//
-	wc.hInstance		= hInstance;							//
-	wc.hIcon			= (HICON)LoadIcon(hInstance,"NEO_TAMA_ICON");		//
-	wc.hCursor			= 0;									// 後で変更
-	wc.hbrBackground	= (HBRUSH)GetStockObject(BLACK_BRUSH);			//
-	wc.lpszMenuName		= 0;									// 後で変更
-	wc.lpszClassName	= APP_CLASS;							//
+    const DWORD style = WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX;
+    RECT bounds = {0, 0, 1200, 900};
+    if(!AdjustWindowRect(&bounds, style, FALSE)) return FALSE;
+    hWndMain = CreateWindowExW(0, APP_CLASS, APP_NAME, style | WS_VISIBLE,
+        CW_USEDEFAULT, CW_USEDEFAULT, bounds.right - bounds.left,
+        bounds.bottom - bounds.top, NULL, NULL, hInstance, NULL);
+    if(!hWndMain) return FALSE;
+    SendMessageW(hWndMain, WM_SETICON, ICON_BIG, (LPARAM)wc.hIcon);
+    SendMessageW(hWndMain, WM_SETICON, ICON_SMALL,
+        (LPARAM)(wc.hIconSm ? wc.hIconSm : wc.hIcon));
+    ShowWindow(hWndMain, SW_SHOWNORMAL);
+    UpdateWindow(hWndMain);
 
-	if(!RegisterClass(&wc)){
-		return FALSE;
-	}
-
-	hWndMain = CreateWindowEx(
-		0,												//
-		APP_CLASS,										//
-		APP_NAME,										//
-		(WS_VISIBLE|WS_SYSMENU|WS_EX_TOPMOST|WS_POPUP),	//
-		0,												//
-		0,												//
-		GetSystemMetrics(SM_CXSCREEN),					//
-		GetSystemMetrics(SM_CYSCREEN),					//
-		NULL,											//
-		NULL,											//
-		hInstance,										//
-		NULL);											//
-
-	if(!hWndMain) return FALSE;
-
-	//ShowWindow(hWndMain,nCmdShow);
-	//UpdateWindow(hWndMain);
-	ShowCursor(FALSE);
-
-	hMenu = GetSystemMenu(hWndMain,FALSE);
-	DeleteMenu(hMenu,SC_MAXIMIZE,MF_BYCOMMAND);
-	DeleteMenu(hMenu,SC_MINIMIZE,MF_BYCOMMAND);
-	DeleteMenu(hMenu,SC_MOVE    ,MF_BYCOMMAND);
-	DeleteMenu(hMenu,SC_SIZE    ,MF_BYCOMMAND);
-
-
-	DebugSetup("ErrLOG2.txt");
+    DebugSetup("ErrLOG2.txt");
 	ErrSetup();
 
 	// キーボード(JoyPad)入力を受け付ける //
@@ -231,7 +209,7 @@ static void AppCleanup(void)
 	Mid_End();
 	Key_End();
 
-	ShowCursor(TRUE);
+	
 	ErrCleanup();
 }
 
@@ -241,6 +219,7 @@ BOOL XInit(void)
 
 	// コンフィグをロードする //
 	ConfigLoad();
+	ConfigDat.BitDepth = 8;
 
 	Key_PadConfig2(ConfigDat.PadTama,   KEY_TAMA);
 	Key_PadConfig2(ConfigDat.PadBomb,   KEY_BOMB);
@@ -287,3 +266,5 @@ void XCleanup(void)
 	CleanupLens();
 	ConfigSave();
 }
+
+

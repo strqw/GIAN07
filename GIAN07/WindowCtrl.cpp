@@ -428,6 +428,7 @@ static BOOL GrpFnChgDevice(WORD key)
 			}
 
 			// この部分に本当ならエラーチェックが必要(後で関数化しろよ) //
+			ConfigDat.BitDepth = 8;
 			GrpInit(pXDD->lpDDGuid,pXDD->D3D,ConfigDat.BitDepth);
 			InitSurface();
 			//GrpSetClip(X_MIN,Y_MIN,X_MAX,Y_MAX);
@@ -461,31 +462,8 @@ static BOOL GrpFnSkip(WORD key)
 
 static BOOL GrpFnBpp(WORD key)
 {
-	XDDRAWENUM		*pXDD;
-
-	switch(key){
-		case(KEY_BOMB):case(KEY_ESC):
-		return FALSE;
-
-		case(KEY_RETURN):case(KEY_TAMA):case(KEY_RIGHT):case(KEY_LEFT):
-			pXDD = &DxEnum[ConfigDat.DeviceID];
-			if(ConfigDat.BitDepth==8 && pXDD->D3D->b16Bit)	ConfigDat.BitDepth = 16;
-			else if(ConfigDat.BitDepth==16 && pXDD->b8Bit)	ConfigDat.BitDepth = 8;
-			else break;
-
-			// この部分に本当ならエラーチェックが必要 //
-			GrpInit(pXDD->lpDDGuid,pXDD->D3D,ConfigDat.BitDepth);
-			InitSurface();
-			//GrpSetPalette(DxObj.pe);
-			LoadPaletteFromMusic();
-
-			//GrpSetClip(X_MIN,Y_MIN,X_MAX,Y_MAX);
-		break;
-	}
-
-	SetGrpItem();
-
-	return TRUE;
+    // The windowed renderer uses indexed surfaces exclusively.
+    return key != KEY_BOMB && key != KEY_ESC;
 }
 
 static BOOL GrpFnWinLocate(WORD key)

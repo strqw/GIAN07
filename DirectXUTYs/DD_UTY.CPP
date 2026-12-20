@@ -119,92 +119,21 @@ FBOOL GrpEnum(HWND hWnd)
 
 FBOOL GrpInit(LPGUID DDG,XD3DENUM *D3De,BYTE Bpp)
 {
-	HRESULT				dxret;
-	LPDIRECTDRAW		lpDD  = NULL;
-	DDSURFACEDESC		ddsd;
-	DDSCAPS				ddscaps;
-//	D3DMATERIAL			mat;
-//	D3DMATERIALHANDLE	hmat;
+    return GrpInitEmu8();
+}
 
-	if(DxObj.hWnd==NULL) return FALSE;
-
-	GrpCleanup();
-	ZEROMEM(ddsd);
-	ZEROMEM(ddscaps);
-
-	try{
-		dxret = DirectDrawCreate(DDG,&lpDD,NULL);
-		if(dxret!=DD_OK) throw("DirectDrawCreate に失敗");
-
-		dxret = lpDD->QueryInterface(IID_IDirectDraw2,(void **)&DxObj.DD);
-		if(dxret!=DD_OK) throw("QueryInterface に失敗");
-		RELEASE(lpDD);
-
-		// 強調レベルのセット //
-		dxret = DxObj.DD->SetCooperativeLevel(DxObj.hWnd,DDSCL_EXCLUSIVE|DDSCL_FULLSCREEN);
-		if(dxret!=DD_OK) throw("SetCooperativeLevel に失敗");
-
-		// ディスプレイモードのセット //
-		dxret = DxObj.DD->SetDisplayMode(640,480,Bpp,0,0);
-		if(dxret!=DD_OK) throw("SetDisplayMode に失敗");
-
-		// プライマリ＆バックサーフェスの作成 //
-		ddsd.dwSize = sizeof(ddsd);
-		ddsd.dwFlags = DDSD_CAPS|DDSD_BACKBUFFERCOUNT;
-		ddsd.ddsCaps.dwCaps = DDSCAPS_PRIMARYSURFACE|DDSCAPS_3DDEVICE|DDSCAPS_FLIP|DDSCAPS_COMPLEX;
-		ddsd.dwBackBufferCount = 1;
-		dxret = DxObj.DD->CreateSurface(&ddsd,&DxObj.Prim,NULL);
-		if(dxret!=DD_OK) throw("CreateSurface(Prim) に失敗");
-
-		// BackBuffer へのポインタを Get //
-		ddscaps.dwCaps = DDSCAPS_BACKBUFFER;
-		dxret = DxObj.Prim->GetAttachedSurface(&ddscaps,&DxObj.Back);
-		if(dxret!=DD_OK) throw("GetAttachedSurface に失敗");
-
-		// フルスクリーン用フリップ //
-		GrpFlip = GrpFlipFS;
-
-		// 2Dの初期化はここでおしまい //
-		DxObj.Bpp = Bpp;
-		if(Bpp==8) throw(TRUE);
-
-		// Direct3D Object の取得 //
-		dxret = DxObj.DD->QueryInterface(IID_IDirect3D2,(void **)&DxObj.D3);
-		if(dxret!=DD_OK) throw("QueryInterface に失敗");
-
-		// Direct3D Device の作成 //
-		dxret = DxObj.D3->CreateDevice(*D3De->lpGuid,DxObj.Back,&DxObj.D3Dev);
-		//dxret = DxObj.D3->CreateDevice(IID_IDirect3DHALDevice,DxObj.Back,&DxObj.D3Dev);
-		if(dxret!=D3D_OK) throw("CreateDevice(D3D_Device) に失敗");
-
-		// Ｚバッファ作成＆接続 //
-		if(!CreateZbuffer(D3De))
-			throw("CreateSurface(Z-Buffer) に失敗");
-
-		// Direct3D Viewport の作成＆接続 //
-		dxret = DxObj.D3->CreateViewport(&DxObj.View,NULL);
-		if(dxret!=D3D_OK) throw("CreateViewport に失敗");
-		dxret = DxObj.D3Dev->AddViewport(DxObj.View);
-		if(dxret!=D3D_OK) throw("AddViewport に失敗");
-		dxret = DxObj.D3Dev->SetCurrentViewport(DxObj.View);
-		if(dxret!=D3D_OK) throw("SetCurrentViewport に失敗");
-
-		throw(TRUE);
-	}
-	catch(char *error){
-		ErrInsert(error);
-		GrpCleanup();
-		return FALSE;
-	}
-	catch(BOOL flag){
-		if(Bpp==8) _2DSetup();
-		else       _3DSetup();
-
-		GrpSetClip(0,0,640,480);
-		return flag;
-	}
-
-	return FALSE;
+static HRESULT CreateIndexedSurface(DWORD width, DWORD height, GRP* surface)
+{
+    DDSURFACEDESC desc = {};
+    desc.dwSize = sizeof(desc);
+    desc.dwWidth = width;
+    desc.dwHeight = height;
+    desc.dwFlags = DDSD_CAPS | DDSD_WIDTH | DDSD_HEIGHT | DDSD_PIXELFORMAT;
+    desc.ddsCaps.dwCaps = DDSCAPS_OFFSCREENPLAIN | DDSCAPS_SYSTEMMEMORY;
+    desc.ddpfPixelFormat.dwSize = sizeof(DDPIXELFORMAT);
+    desc.ddpfPixelFormat.dwFlags = DDPF_RGB | DDPF_PALETTEINDEXED8;
+    desc.ddpfPixelFormat.dwRGBBitCount = 8;
+    return DxObj.DD->CreateSurface(&desc, surface, NULL);
 }
 
 FBOOL GrpInitEmu8(void)
@@ -229,31 +158,17 @@ FBOOL GrpInitEmu8(void)
 		RELEASE(lpDD);
 
 		// 強調レベルのセット //
-		dxret = DxObj.DD->SetCooperativeLevel(DxObj.hWnd,DDSCL_EXCLUSIVE|DDSCL_FULLSCREEN);
-		if(dxret!=DD_OK) throw("SetCooperativeLevel に失敗");
-
-		// ディスプレイモードのセット //
-		dxret = DxObj.DD->SetDisplayMode(640,480,8,0,0);
-		if(dxret!=DD_OK) throw("SetDisplayMode に失敗");
-
-		// プライマリ＆バックサーフェスの作成 //
-		ddsd.dwSize = sizeof(ddsd);
-		ddsd.dwFlags = DDSD_CAPS|DDSD_BACKBUFFERCOUNT;
-		ddsd.ddsCaps.dwCaps = DDSCAPS_PRIMARYSURFACE|DDSCAPS_3DDEVICE|DDSCAPS_FLIP|DDSCAPS_COMPLEX;
-		ddsd.dwBackBufferCount = 1;
-		dxret = DxObj.DD->CreateSurface(&ddsd,&DxObj.Prim,NULL);
-		if(dxret!=DD_OK) throw("CreateSurface(Prim) に失敗");
-
-		// BackBuffer へのポインタを Get //
-		ddscaps.dwCaps = DDSCAPS_BACKBUFFER;
-		dxret = DxObj.Prim->GetAttachedSurface(&ddscaps,&DxObj.Back);
-		if(dxret!=DD_OK) throw("GetAttachedSurface に失敗");
-
-		// フルスクリーン用フリップ //
-		GrpFlip = GrpFlipFS;
-
-		// 2Dの初期化はここでおしまい //
-		DxObj.Bpp = 8;
+		dxret = DxObj.DD->SetCooperativeLevel(DxObj.hWnd, DDSCL_NORMAL);
+        if(FAILED(dxret)) throw("SetCooperativeLevel failed");
+        ddsd.dwSize = sizeof(ddsd);
+        ddsd.dwFlags = DDSD_CAPS;
+        ddsd.ddsCaps.dwCaps = DDSCAPS_PRIMARYSURFACE;
+        if(FAILED(DxObj.DD->CreateSurface(&ddsd, &DxObj.Prim, NULL)))
+            throw("Primary surface failed");
+        if(FAILED(CreateIndexedSurface(640, 480, &DxObj.Back)))
+            throw("Indexed backbuffer failed");
+        GrpFlip = GrpFlipWnd;
+        DxObj.Bpp = 8;
 	}
 	catch(char *error){
 		ErrInsert(error);
@@ -415,18 +330,10 @@ FGRP GrpCreateSurface(int width,int height,BYTE surf_id)
 	if(surf_id>=SURFACE_MAX) return NULL;
 	if(DxSurf[surf_id].surf) return NULL;
 
-	ZEROMEM(ddsd);
+	dxval = CreateIndexedSurface(width, height, &temp);
+    if(SUCCEEDED(dxval)) GrpOffsClear(temp);
 
-	ddsd.dwSize         = sizeof(ddsd);
-	ddsd.dwWidth        = width;
-	ddsd.dwHeight       = height;
-	ddsd.dwFlags        = DDSD_CAPS|DDSD_WIDTH|DDSD_HEIGHT;
-	ddsd.ddsCaps.dwCaps = DDSCAPS_OFFSCREENPLAIN;
-	dxval = DxObj.DD->CreateSurface(&ddsd,&temp,NULL);
-
-	GrpOffsClear(temp);
-
-	if(dxval==DD_OK){
+    if(dxval==DD_OK){
 		DxSurf[surf_id].surf   = temp;
 		DxSurf[surf_id].width  = width;
 		DxSurf[surf_id].height = height;
@@ -605,25 +512,37 @@ static FVOID GrpFlipFS(void)
 
 static FVOID GrpFlipWnd(void)
 {
-	HRESULT		ddrval;
+    if(CaptureFlag && (GetAsyncKeyState(VK_SNAPSHOT)&0x8000))
+        PutSurfaceToBmp(DxObj.Back);
 
-	// キャプチャーフラグが有効かつ、キャプチャー要求が出ていれば画像を取り込む //
-	if(CaptureFlag && (GetAsyncKeyState(VK_SNAPSHOT)&0x8000))
-		PutSurfaceToBmp(DxObj.Back);
+    DDSURFACEDESC frame = {};
+    frame.dwSize = sizeof(frame);
+    HRESULT result = DxObj.Back->Lock(NULL, &frame, DDLOCK_WAIT, NULL);
+    if(result == DDERR_SURFACELOST) { GrpRestore(); return; }
+    if(FAILED(result)) return;
 
-	for(;;){
-		ddrval = DxObj.Prim->Blt(NULL,DxObj.Back,NULL,0,NULL);
-		if(ddrval == DD_OK)
-			break;
-
-		if(ddrval == DDERR_SURFACELOST){
-			if(!GrpRestore())
-				return;
-		}
-
-		if(ddrval != DDERR_WASSTILLDRAWING)
-			break;
-	}
+    // GDI expands the game's current palette into desktop colors.
+    struct { BITMAPINFOHEADER header; RGBQUAD colors[256]; } dib = {};
+    dib.header.biSize = sizeof(BITMAPINFOHEADER);
+    dib.header.biWidth = frame.lPitch;
+    dib.header.biHeight = -480;
+    dib.header.biPlanes = 1;
+    dib.header.biBitCount = 8;
+    dib.header.biCompression = BI_RGB;
+    for(int i=0; i<256; ++i) {
+        const PALETTEENTRY& c = DxObj.pe[i];
+        dib.colors[i] = {c.peBlue, c.peGreen, c.peRed, 0};
+    }
+    HDC dc = GetDC(DxObj.hWnd);
+    if(dc) {
+        RECT client = {};
+        GetClientRect(DxObj.hWnd, &client);
+        StretchDIBits(dc, 0,0,client.right,client.bottom, 0,0,640,480, frame.lpSurface,
+            reinterpret_cast<BITMAPINFO*>(&dib), DIB_RGB_COLORS, SRCCOPY);
+        ReleaseDC(DxObj.hWnd, dc);
+    }
+    DxObj.Back->Unlock(NULL);
+    DxObj.bNeedChgPal = FALSE;
 }
 
 // クリッピングを行うか？ //
@@ -784,7 +703,7 @@ static BOOL GrpBMLoadMemory(DXSURFACE *surf)
 		ddrval = DxObj.DD->CreatePalette(DDPCAPS_8BIT|DDPCAPS_ALLOW256,DxObj.pe,&DxObj.Pal,NULL);
 		if(ddrval!=DD_OK) return FALSE;
 		surf->surf->SetPalette(DxObj.Pal);
-		DxObj.Prim->SetPalette(DxObj.Pal);
+		// Desktop primary keeps its native color format.
 		DxObj.Back->SetPalette(DxObj.Pal);
 	}
 
