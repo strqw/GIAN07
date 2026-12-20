@@ -11,7 +11,12 @@ set_property(TARGET GIAN07 PROPERTY VS_DEBUGGER_WORKING_DIRECTORY "${CMAKE_CURRE
 set_source_files_properties(DirectXUTYs/DX_ERROR.C DirectXUTYs/PBGMIDI.C DirectXUTYs/UT_MATH.C PROPERTIES LANGUAGE C)
 target_link_options(GIAN07 PRIVATE /NODEFAULTLIB:d3dim.lib /NODEFAULTLIB:dinput.lib)
 target_link_libraries(GIAN07 PRIVATE dinput8)
-foreach(file GRAPH.DAT Graph2.DAT ENEMY.DAT MUSIC.DAT SOUND.DAT)
+add_custom_target(GIAN07Music
+  COMMAND ${CMAKE_COMMAND} -E copy_if_different
+    "${CMAKE_CURRENT_SOURCE_DIR}/MUSIC.DAT" "$<TARGET_FILE_DIR:GIAN07>/MUSIC.DAT"
+  VERBATIM)
+add_dependencies(GIAN07 GIAN07Music)
+foreach(file GRAPH.DAT Graph2.DAT ENEMY.DAT SOUND.DAT)
   add_custom_command(TARGET GIAN07 POST_BUILD COMMAND ${CMAKE_COMMAND} -E copy_if_different
     "${CMAKE_CURRENT_SOURCE_DIR}/${file}" "$<TARGET_FILE_DIR:GIAN07>" VERBATIM)
 endforeach()
