@@ -37,6 +37,28 @@ static BYTE			Mid_MulTempo = MID_STDTEMPO;
 DWORD				Mid_PlayTime = 0;
 
 
+// Only the playback thread writes channel gains while music is running.
+static volatile LONG RequestedLevel=100;
+static int CurrentLevel=100;
+static BYTE ChannelLevel[16];
+
+void Mid_SetLevel(BYTE percent)
+{
+    InterlockedExchange(&RequestedLevel,percent);
+}
+
+static BYTE ChannelGain(int channel)
+{
+    return (BYTE)((ChannelLevel[channel]*CurrentLevel*Mid_Dev.NowVolume+6350)/12700);
+}
+
+static void ApplyLevel(void)
+{
+    int ch;
+    for(ch=0;ch<16;ch++)
+        Mid_ShortMsg(0xb0+ch,7,ChannelGain(ch));
+}
+
 BOOL Mid_Start(WORD fnmode,WORD plmode)
 {
 	MIDIOUTCAPS		caps;
@@ -108,10 +130,13 @@ void Mid_Play(void)
 	Mid_Volume(Mid_Dev.NowVolume);
 
 	Mid_Init();
+    memset(ChannelLevel,100,sizeof ChannelLevel);
+    CurrentLevel=InterlockedCompareExchange(&RequestedLevel,0,0);
 
 	switch(Mid_Dev.fnmode){
 		case(MIDFN_CALLBACK):
 			Mid_GMReset();
+            if(CurrentLevel!=100) ApplyLevel();
 			timeGetDevCaps(&Mid_Time.caps,sizeof(TIMECAPS));
 			timeBeginPeriod(Mid_Time.caps.wPeriodMin);
 			Mid_Time.delay  = 10;
@@ -121,6 +146,7 @@ void Mid_Play(void)
 
 		case(MIDFN_MIDLOOP):
 			Mid_GMReset();
+            if(CurrentLevel!=100) ApplyLevel();
 		break;
 
 		default:
@@ -468,16 +494,17 @@ static DWORD GetWaitCount(LPBYTE *data)
 
 static void MidFadeIOFunc(void)
 {
-	int		track;
-
-	if(Mid_Dev.FadeFlag==0) return;
+    int level=InterlockedCompareExchange(&RequestedLevel,0,0);
+    if(CurrentLevel!=level){
+        CurrentLevel=level;
+        ApplyLevel();
+    }
+    if(Mid_Dev.FadeFlag==0) return;
 
 	if(Mid_Dev.FadeCount % Mid_Dev.FadeWait == 0){
 		Mid_Dev.NowVolume += Mid_Dev.FadeFlag;
-		for(track=0;track<16;track++)
-			Mid_ShortMsg(0xb0+track,0x07,Mid_VolumeTable[track]*Mid_Dev.NowVolume/(Mid_Dev.MaxVolume+1));
-		//Mid_Volume(Mid_Dev.NowVolume);
-		if(Mid_Dev.NowVolume==0 || Mid_Dev.NowVolume==Mid_Dev.MaxVolume){
+		ApplyLevel();
+        if(Mid_Dev.NowVolume==0 || Mid_Dev.NowVolume==Mid_Dev.MaxVolume){
 			Mid_Dev.FadeFlag = 0;
 			Mid_Stop();
 		}
@@ -581,6 +608,7 @@ static void Mid_Parse(MID_TRACK *track)
 				midiOutLongMsg(Mid_Dev.mp,&mh,sizeof(MIDIHDR));
 				midiOutUnprepareHeader(Mid_Dev.mp,&mh,sizeof(MIDIHDR));
 				LocalFree(mh.lpData);
+                if(CurrentLevel!=100) ApplyLevel();
 			}
 			else{						// 制御用データ(出力のないものだけ出力)
 				BYTE code = *(track->work++);
@@ -606,7 +634,7 @@ static void Mid_Parse(MID_TRACK *track)
 		case(0xb0):				// コントロールチェンジ
 			switch(*(track->work)){
 				case(0x07):	// ボリューム
-					Mid_VolumeTable[st1&0x0f] = *(track->work+1);
+					ChannelLevel[st1&0x0f] = Mid_VolumeTable[st1&0x0f] = *(track->work+1);
 				break;
 
 				case(0x0a):	// パンポット
@@ -621,7 +649,8 @@ static void Mid_Parse(MID_TRACK *track)
 			data[0] = st1;
 			data[1] = *(track->work++);
 			data[2] = *(track->work++);
-			midiOutShortMsg(Mid_Dev.mp,*((DWORD *)data));
+			if(data[1]==7) data[2]=ChannelGain(st1&15);
+            midiOutShortMsg(Mid_Dev.mp,*((DWORD *)data));
 		break;
 
 		case(0x80):					// ノートオフ

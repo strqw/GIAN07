@@ -220,6 +220,7 @@ BOOL XInit(void)
 
 	// コンフィグをロードする //
 	ConfigLoad();
+	MusicApplyVolume();
 	ConfigDat.BitDepth = 8;
 
 	Key_PadConfig2(ConfigDat.PadTama,   KEY_TAMA);

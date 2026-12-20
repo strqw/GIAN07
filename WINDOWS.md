@@ -23,3 +23,7 @@ Run `python Music2001.py` before building to install the 19 SC-88Pro arrangement
 Sound → Music cycles through Off, MIDI and MP3. Use the Shuusou Gyoku recordings from [the SC-88Pro album](https://downloads.khinsider.com/game-soundtracks/album/touhou-zun-s-sc-88pro-midis) in MP3/ before configuring. Disc 7 (arranged) tracks 01–18 map to 01.mp3–18.mp3. Use disc 7 track 20 (Herselves) as 19.mp3 and disc 2 track 20 (Titled Maid) as 20.mp3. Disc 7 track 19 is an alternate Ancients edit. The build copies that folder next to the executable. Fresh configurations select MP3 when all twenty files exist. Existing settings are retained.
 
 Windows MCI plays and repeats each recording. Music room tempo, device switching and note displays are MIDI-specific. Keep MUSIC.DAT for track metadata and MIDI playback. Audio files are excluded from Git.
+
+## Volume
+
+In Sound / Music, select BGM Volume or SFX Volume and use Left or Right to adjust by 5%. Both settings are saved on normal exit. MIDI channel levels and MP3 fades follow the BGM setting. SFX uses the DirectSound attenuation curve from Kioh Gyoku's NewPBGLib/DIRECTX/SOUND/DSTable.cpp.

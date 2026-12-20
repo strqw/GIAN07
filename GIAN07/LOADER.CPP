@@ -955,6 +955,7 @@ BOOL LoadSound(void)
 		if(!SndWAVLoadP(in,SOUND_ID_TAMEFAST, SOUND_ID_TAMEFAST, SNDMAX_TAMEFAST))	break;
 		if(!SndWAVLoadP(in,SOUND_ID_WARP, SOUND_ID_WARP, SNDMAX_WARP))	break;
 
+		SndSetVolume(ConfigDat.SfxPercent);
 		FilEnd(in);
 		return TRUE;
 	}

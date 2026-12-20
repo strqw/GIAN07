@@ -175,7 +175,10 @@ typedef struct tagCONFIG_DATA{
 	DWORD	CheckSum;
 
 	BYTE	StageSelect;	// ワケ有りでここにいるのです(チェックサムの範囲外)
+    // Use the three former padding bytes so existing saves keep their layout.
+    BYTE BgmPercent, SfxPercent, VolumeTag;
 } CONFIG_DATA;
+static_assert(sizeof(CONFIG_DATA)==24, "GIAN07 configuration layout changed");
 
 #ifdef PBG_DEBUG
 // デバッグ情報管理用構造体 //
@@ -213,6 +216,7 @@ void MusicPlay();
 void MusicStop();
 void MusicFocus(bool active);
 void MusicUpdate();
+void MusicApplyVolume();
 void MusicFade(BYTE speed);
 void MusicCycle(int direction);
 //extern HIGH_SCORE	*HighScore;

@@ -112,6 +112,7 @@ void Mid_End(void);							// ＭＩＤＩ関連おしまい
 void Mid_Play(void);						// 再生する
 void Mid_Stop(void);						// 停止する
 BOOL Mid_Free(void);						// データ解放する
+void Mid_SetLevel(BYTE percent);
 void Mid_Volume(BYTE volume);				// マスターボリュームを変更する
 void Mid_Tempo(char tempo);					// テンポを変更する
 void Mid_FadeOut(BYTE speed);				// フェードアウト(数字が大きいほど早い)

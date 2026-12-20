@@ -10,6 +10,17 @@ bool command(const wchar_t* operation){
 }
 }
 
+static void ApplyMp3Gain(DWORD fade){
+    wchar_t request[80];
+    swprintf_s(request,L"setaudio gianBgm volume to %lu",fade*ConfigDat.BgmPercent/100);
+    if(!command(request)) OutputDebugStringW(L"MP3 volume change failed\n");
+}
+
+void MusicApplyVolume(){
+    Mid_SetLevel(ConfigDat.BgmPercent);
+    if(opened && !fadeLength) ApplyMp3Gain(1000);
+}
+
 void MusicStop(){
     if(opened){
         command(L"close gianBgm");
@@ -34,6 +45,7 @@ void MusicPlay(){
     wchar_t request[128];
     swprintf_s(request,L"open \"MP3\\%02d.mp3\" type mpegvideo alias gianBgm",slot+1);
     opened=command(request);
+    if(opened) ApplyMp3Gain(1000);
     if(!opened || !command(L"play gianBgm repeat")){
         MusicStop();
         OutputDebugStringW(L"GIAN07 could not play the selected MP3\n");
@@ -78,8 +90,7 @@ void MusicUpdate(){
     if(fadeLength){
         DWORD elapsed=now-fadeStart;
         if(elapsed>=fadeLength){ MusicStop(); return; }
-        swprintf_s(value,L"setaudio gianBgm volume to %lu",1000-1000*elapsed/fadeLength);
-        command(value);
+        ApplyMp3Gain(1000-1000*elapsed/fadeLength);
     }
 }
 

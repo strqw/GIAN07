@@ -23,6 +23,8 @@ static BOOL GrpFnSkip(WORD key);
 static BOOL GrpFnBpp(WORD key);
 static BOOL GrpFnWinLocate(WORD key);
 
+static BOOL BgmLevel(WORD key);
+static BOOL SfxLevel(WORD key);
 static BOOL SndFnWAVE(WORD key);
 static BOOL SndFnMIDI(WORD key);
 static BOOL SndFnMIDIDev(WORD key);
@@ -94,11 +96,13 @@ WINDOW_INFO GrpItem[5] = {
 	{"Exit"		,"一つ前のメニューにもどります"		,CWinExitFn,0,0},
 };
 
-char	SndTitle[4][20];
-WINDOW_INFO SndItem[4] = {
+char	SndTitle[5][20];
+WINDOW_INFO SndItem[6] = {
 	{SndTitle[0],"WAVEを鳴らすかどうかの設定"	,SndFnWAVE,0,0},
 	{SndTitle[1],"音楽の再生方式を選択"	,SndFnMIDI,0,0},
 	{SndTitle[2],"MIDI Port (保存はされません)"	,SndFnMIDIDev,0,0},
+    {SndTitle[3],"左右でＢＧＭの音量を変更",BgmLevel,0,0},
+    {SndTitle[4],"左右で効果音の音量を変更",SfxLevel,0,0},
 	{"Exit"		,"一つ前のメニューにもどります"	,CWinExitFn,0,0},
 };
 
@@ -140,7 +144,7 @@ WINDOW_INFO CfgItem[6] = {
 #endif
 
 	{" Graphic"		,"グラフィックに関する設定"		,0,5-1,/*GrpItem,*/GrpItem+1,GrpItem+2,GrpItem+3,GrpItem+4},
-	{" Sound / Music"	,"ＳＥ／ＭＩＤＩに関する設定"	,0,4,SndItem,SndItem+1,SndItem+2,SndItem+3},
+	{" Sound / Music"	,"ＳＥ／ＭＩＤＩに関する設定"	,0,6,SndItem,SndItem+1,SndItem+2,SndItem+3,SndItem+4,SndItem+5},
 	{" Input"		,"入力デバイスに関する設定"		,0,4,InpItem,InpItem+1,InpItem+2,InpItem+3},
 	{" Replay", "リプレイに関する設定", 0, 3, CfgRep, CfgRep+1, CfgRep+2},
 	{" Exit"			,"一つ前のメニューにもどります"	,CWinExitFn,0,0},
@@ -499,6 +503,20 @@ static BOOL GrpFnWinLocate(WORD key)
 
 	return TRUE;
 }
+
+static BOOL AdjustLevel(WORD key, bool music)
+{
+    if(key==KEY_BOMB || key==KEY_ESC) return FALSE;
+    if(key!=KEY_LEFT && key!=KEY_RIGHT) return TRUE;
+    BYTE& level=music ? ConfigDat.BgmPercent : ConfigDat.SfxPercent;
+    level=BYTE(max(0,min(100,int(level)+(key==KEY_LEFT ? -5 : 5))));
+    if(music) MusicApplyVolume();
+    else SndSetVolume(level);
+    SetSndItem();
+    return TRUE;
+}
+static BOOL BgmLevel(WORD key){ return AdjustLevel(key,true); }
+static BOOL SfxLevel(WORD key){ return AdjustLevel(key,false); }
 
 static BOOL SndFnWAVE(WORD key)
 {
@@ -976,7 +994,9 @@ static void SetSndItem(void)
 	static BYTE time = 0;
 
 #define SetFlagsMacro(src,flag)		((flag) ? src[0] : src[1])
-	sprintf(SndTitle[0],"WAVE [%s]",SetFlagsMacro(EorD,ConfigDat.SoundFlags&SNDF_WAVE_ENABLE));
+	sprintf(SndTitle[3],"BGM Volume [%3d%%]",ConfigDat.BgmPercent);
+    sprintf(SndTitle[4],"SFX Volume [%3d%%]",ConfigDat.SfxPercent);
+    sprintf(SndTitle[0],"WAVE [%s]",SetFlagsMacro(EorD,ConfigDat.SoundFlags&SNDF_WAVE_ENABLE));
 	sprintf(SndTitle[1],"Music [%s]",(ConfigDat.SoundFlags&SNDF_MP3_ENABLE) ? "MP3" :
         (ConfigDat.SoundFlags&SNDF_MIDI_ENABLE) ? "MIDI" : "Off");
 

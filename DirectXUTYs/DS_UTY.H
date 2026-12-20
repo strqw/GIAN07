@@ -94,6 +94,7 @@ FBOOL SndWAVLoad(char *filename,BYTE id,int max);				// 後でエラーを吐く
 FBOOL SndWAVLoadP(BIT_DEVICE *in,DWORD n,BYTE id,int max);
 
 // 再生＆停止 //
+FVOID SndSetVolume(BYTE percent);
 FVOID SndPlay(BYTE id);
 FVOID SndPlayEX(BYTE id,int x,DWORD flag);
 FVOID SndStop(BYTE id);

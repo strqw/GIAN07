@@ -43,8 +43,11 @@ extern void ConfigLoad(void)
 		fp = fopen("秋霜CFG.DAT","rb");
 		if(fp==NULL) break;
 
-		fread(&ConfigDat,sizeof(CONFIG_DATA),1,fp);
+		size_t loaded=fread(&ConfigDat,sizeof(CONFIG_DATA),1,fp);
 		fclose(fp);
+        if(!loaded) break;
+        if(ConfigDat.VolumeTag!=0xA7 || ConfigDat.BgmPercent>100 || ConfigDat.SfxPercent>100)
+            ConfigDat.BgmPercent=ConfigDat.SfxPercent=100;
 
 		tmp = 0;
 		tmp += (ConfigDat.BitDepth << 1);
@@ -72,13 +75,8 @@ extern void ConfigLoad(void)
 		if(ConfigDat.PlayerStock<0) break;
 		if(ConfigDat.BombStock>3) break;
 
-		// ここでは、ビット深度が８か１６である事を保証する //
-		// まずあり得ないことだが、ビデオカードが８ビットをサポートしていない //
-		// 場合のチェックも行い、起動ができなくなる事を防ぐ。                 //
-		if(ConfigDat.BitDepth!=8 && ConfigDat.BitDepth!=16) break;
-		if(ConfigDat.BitDepth== 8 && DxEnum[ConfigDat.DeviceID].b8Bit ==FALSE) break;		// 256
-		if(ConfigDat.BitDepth==16 && DxEnum[ConfigDat.DeviceID].b16Bit==FALSE) break;		// 2D
-		if(ConfigDat.BitDepth==16 && DxEnum[ConfigDat.DeviceID].D3D->b16Bit==FALSE) break;	// 3D
+        // Windowed rendering uses an indexed backbuffer regardless of desktop modes.
+        if(ConfigDat.BitDepth!=8 && ConfigDat.BitDepth!=16) break;
 
 		if(ConfigDat.DrawMode>3) break;
 		if(ConfigDat.GameLevel>3) break;
@@ -131,6 +129,7 @@ extern void ConfigSave(void)
 	ConfigDat.CheckSum += (ConfigDat.PlayerStock << 5);
 	ConfigDat.CheckSum += (ConfigDat.SoundFlags << 2);
 
+	ConfigDat.VolumeTag=0xA7;
 	fwrite(&ConfigDat,sizeof(CONFIG_DATA),1,fp);
 	fclose(fp);
 
@@ -282,6 +281,7 @@ extern FVOID swap16(WORD *a,WORD *b)
 
 static void ConfigInit(void)
 {
+    ConfigDat.BgmPercent=ConfigDat.SfxPercent=100;
 	// 難易度関連 //
 	ConfigDat.BombStock   = 2;
 	ConfigDat.GameLevel   = GAME_NORMAL;

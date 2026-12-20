@@ -192,6 +192,19 @@ FBOOL SndWAVLoadP(BIT_DEVICE *in,DWORD n,BYTE id,int max)
 	return TRUE;
 }
 
+// Kioh Gyoku NewPBGLib DSTable.cpp, sampled at the menu's 5% steps.
+FVOID SndSetVolume(BYTE percent)
+{
+    static const LONG levels[]={-10000, -3911, -3165, -2719, -2353, -2058, -1810, -1610, -1417, -1243, -1086, -952, -817, -691, -573, -471, -366, -266, -171, -87, 0};
+    LONG gain=levels[min(100,percent)/5];
+    for(int id=0;id<SND_OBJ_MAX;id++){
+        LPSE_STRUCT se=Snd_OBJ[id];
+        if(!se) continue;
+        for(int j=0;j<se->max;j++)
+            if(se->buf[j]) se->buf[j]->SetVolume(gain);
+    }
+}
+
 FVOID SndPlay(BYTE id)
 {
 	HRESULT	dsrval;
