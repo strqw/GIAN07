@@ -256,9 +256,9 @@ static void enemy_set(void)
 			case(SCL_MUSIC):
 //				if(!(/*DemoplaySaveEnable||*/DemoplayLoadEnable)){
 				if(!IsDemoplay){
-					Mid_Stop();
+					MusicStop();
 					if(LoadMusic(cmd[1])){
-						Mid_Play();
+						MusicPlay();
 						mtitle = Mid_GetTitle();
 						if(mtitle) sprintf(buf,"♪ %.100s",mtitle);
 						SetMusicTitle(460,buf);
@@ -282,7 +282,7 @@ static void enemy_set(void)
 				break;
 
 				case(SEFC_WARNSTOP):	SndStop(8);						break;	// Warning 停止
-				case(SEFC_MUSICFADE):	Mid_FadeOut(120);				break;	// 曲の停止
+				case(SEFC_MUSICFADE):	MusicFade(120);				break;	// 曲の停止
 				case(SEFC_STG2BOSS):	ScrollCommand(SCMD_STG2BOSS);	break;	// ２面ボスScroll
 				case(SEFC_RASTERON):	ScrollCommand(SCMD_RASTER_ON);	break;	// ラスターON
 				case(SEFC_RASTEROFF):	ScrollCommand(SCMD_RASTER_OFF);	break;	// ラスターOFF

@@ -97,7 +97,7 @@ WINDOW_INFO GrpItem[5] = {
 char	SndTitle[4][20];
 WINDOW_INFO SndItem[4] = {
 	{SndTitle[0],"WAVEを鳴らすかどうかの設定"	,SndFnWAVE,0,0},
-	{SndTitle[1],"MIDIを鳴らすかどうかの設定"	,SndFnMIDI,0,0},
+	{SndTitle[1],"音楽の再生方式を選択"	,SndFnMIDI,0,0},
 	{SndTitle[2],"MIDI Port (保存はされません)"	,SndFnMIDIDev,0,0},
 	{"Exit"		,"一つ前のメニューにもどります"	,CWinExitFn,0,0},
 };
@@ -544,16 +544,7 @@ static BOOL SndFnMIDI(WORD key)
 		return FALSE;
 
 		case(KEY_RETURN):case(KEY_TAMA):case(KEY_RIGHT):case(KEY_LEFT):
-			if(ConfigDat.SoundFlags&SNDF_MIDI_ENABLE){
-				Mid_End();
-				ConfigDat.SoundFlags &= (~SNDF_MIDI_ENABLE);
-			}
-			else{
-				// 成功した場合にだけ有効にする //
-				if(Mid_Start(MIDFN_CALLBACK,MIDPL_NORM)){
-					ConfigDat.SoundFlags |= SNDF_MIDI_ENABLE;
-				}
-			}
+			MusicCycle(key==KEY_LEFT ? -1 : 1);
 		break;
 	}
 
@@ -749,7 +740,7 @@ static BOOL MusicFn(WORD key)
 {
 	switch(key){
 		case(KEY_RETURN):case(KEY_TAMA):
-			if(ConfigDat.SoundFlags&SNDF_MIDI_ENABLE) MusicRoomInit();
+			if(ConfigDat.SoundFlags&SNDF_MUSIC) MusicRoomInit();
 		default:
 		return TRUE;
 	}
@@ -986,7 +977,8 @@ static void SetSndItem(void)
 
 #define SetFlagsMacro(src,flag)		((flag) ? src[0] : src[1])
 	sprintf(SndTitle[0],"WAVE [%s]",SetFlagsMacro(EorD,ConfigDat.SoundFlags&SNDF_WAVE_ENABLE));
-	sprintf(SndTitle[1],"MIDI [%s]",SetFlagsMacro(EorD,ConfigDat.SoundFlags&SNDF_MIDI_ENABLE));
+	sprintf(SndTitle[1],"Music [%s]",(ConfigDat.SoundFlags&SNDF_MP3_ENABLE) ? "MP3" :
+        (ConfigDat.SoundFlags&SNDF_MIDI_ENABLE) ? "MIDI" : "Off");
 
 	if(ConfigDat.SoundFlags&SNDF_MIDI_ENABLE){
 		time+=16;
@@ -1002,7 +994,9 @@ static void SetSndItem(void)
 		}
 		sprintf(SndTitle[2],">%.18s",buf+now);
 	}
-	else
+	else if(ConfigDat.SoundFlags&SNDF_MP3_ENABLE)
+        strcpy(SndTitle[2],">SC-88Pro MP3");
+    else
 		sprintf(SndTitle[2],"      ^^^^^^^^^^");
 #undef SetFlagsMacro
 }

@@ -17,3 +17,9 @@ Keep the five original DAT files in the project root. Builds copy them alongside
 ## Optional 2001 music
 
 Run `python Music2001.py` before building to install the 19 SC-88Pro arrangements from [ZUN's MIDI archive](https://www16.big.or.jp/~zun/html/music_old.html). The script verifies each download, preserves the original name-entry tune and saves the unmodified archive as `MUSIC.original.DAT`. To restore the original soundtrack, copy that backup over `MUSIC.DAT` and build again.
+
+## MP3 music
+
+Sound → Music cycles through Off, MIDI and MP3. Use the Shuusou Gyoku recordings from [the SC-88Pro album](https://downloads.khinsider.com/game-soundtracks/album/touhou-zun-s-sc-88pro-midis) in MP3/ before configuring. Disc 7 (arranged) tracks 01–18 map to 01.mp3–18.mp3. Use disc 7 track 20 (Herselves) as 19.mp3 and disc 2 track 20 (Titled Maid) as 20.mp3. Disc 7 track 19 is an alternate Ancients edit. The build copies that folder next to the executable. Fresh configurations select MP3 when all twenty files exist. Existing settings are retained.
+
+Windows MCI plays and repeats each recording. Music room tempo, device switching and note displays are MIDI-specific. Keep MUSIC.DAT for track metadata and MIDI playback. Audio files are excluded from Git.

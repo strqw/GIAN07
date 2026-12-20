@@ -85,6 +85,7 @@ extern void ConfigLoad(void)
 		if(ConfigDat.GraphFlags&GRPF_MASK) break;
 
 		if(ConfigDat.SoundFlags&SNDF_MASK) break;
+		if((ConfigDat.SoundFlags&SNDF_MUSIC)==SNDF_MUSIC) break;
 
 		if(ConfigDat.InputFlags&INPF_MASK) break;
 
@@ -294,6 +295,13 @@ static void ConfigInit(void)
 
 	// サウンド・ＭＩＤＩ関連 //
 	ConfigDat.SoundFlags = SNDF_WAVE_ENABLE|SNDF_MIDI_ENABLE;
+    // Fresh portable installs can ship with a complete set of recordings.
+    for(int i=1;i<=20;i++){
+        char name[32];
+        sprintf_s(name,"MP3\\%02d.mp3",i);
+        if(GetFileAttributesA(name)==INVALID_FILE_ATTRIBUTES) break;
+        if(i==20) ConfigDat.SoundFlags=SNDF_WAVE_ENABLE|SNDF_MP3_ENABLE;
+    }
 
 	// 入力関連 //
 	ConfigDat.InputFlags = INPF_Z_MSKIP_ENABLE;

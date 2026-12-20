@@ -120,7 +120,9 @@
 #define GRPF_WINDOW_UPPER		0x02		// メッセージウィンドウを上の方に表示する
 #define GRPF_MSG_DISABLE		0x04		// 会話シーンを省略
 
-#define SNDF_MASK				(~0x03)
+#define SNDF_MASK				(~0x07)
+#define SNDF_MP3_ENABLE         0x04
+#define SNDF_MUSIC             (SNDF_MIDI_ENABLE|SNDF_MP3_ENABLE)
 #define SNDF_MIDI_ENABLE		0x01		// ＭＩＤＩが有効
 #define SNDF_WAVE_ENABLE		0x02		// ＷＡＶＥが有効
 
@@ -206,6 +208,13 @@ typedef struct tagHIGH_SCORE{
 
 ///// [グローバル変数] /////
 extern CONFIG_DATA	ConfigDat;
+void MusicSelect(int slot);
+void MusicPlay();
+void MusicStop();
+void MusicFocus(bool active);
+void MusicUpdate();
+void MusicFade(BYTE speed);
+void MusicCycle(int direction);
 //extern HIGH_SCORE	*HighScore;
 //extern char			ScoreTable[8][80];
 extern DWORD		GameCount;

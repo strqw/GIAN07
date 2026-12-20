@@ -918,6 +918,7 @@ extern BOOL LoadMusic(int no)
 	in = FilStartR("MUSIC.DAT",BD_FILE_READ);
 	if(in==NULL) return FALSE;
 	flag = PMid_Load(in,no);
+	MusicSelect(flag ? no : -1);
 	MusicNum = FileHead.n;
 	FilEnd(in);
 

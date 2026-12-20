@@ -416,9 +416,9 @@ FBOOL NameRegistInit(BOOL bNeedChgMusic)
 	GameMain = NameRegistProc;
 
 	if(bNeedChgMusic){
-		Mid_Stop();
+		MusicStop();
 		LoadMusic(19);
-		Mid_Play();
+		MusicPlay();
 	}
 
 	return TRUE;
@@ -575,7 +575,7 @@ extern FBOOL GameReplayInit(int Stage)
 	GrpSetClip(X_MIN,Y_MIN,X_MAX,Y_MAX);
 	GameMain = ReplayProc;
 
-	Mid_FadeOut(240);
+	MusicFade(240);
 
 	return TRUE;
 }
@@ -836,9 +836,9 @@ extern FBOOL GameExit(BOOL bNeedChgMusic)
 
 	if(GameMain != DemoProc){
 		if(bNeedChgMusic){
-			Mid_Stop();
+			MusicStop();
 			LoadMusic(0);
-			Mid_Play();
+			MusicPlay();
 		}
 	}
 
@@ -1125,7 +1125,7 @@ FVOID WeaponSelectProc(void)
 				return;
 			}
 
-			Mid_FadeOut(240);
+			MusicFade(240);
 			GrpSetClip(X_MIN,Y_MIN,X_MAX,Y_MAX);
 
 			GameMain = GameProc;
@@ -1342,20 +1342,20 @@ FVOID MusicRoomProc(void)
 			case(KEY_RIGHT):
 				MidiPlayID+=2;
 			case(KEY_LEFT):
-				Mid_Stop();
+				MusicStop();
 				Mid_TableInit();
 				MidiPlayID = (MidiPlayID+MusicNum-1)%MusicNum;
 				LoadMusic(MidiPlayID);
 				LoadMusicRoomComment(MidiPlayID);
 				MidiTitle = Mid_GetTitle();
-				Mid_Play();
+				MusicPlay();
 			break;
 		}
 
 		Old_Key = Key_Data;
 	}
 
-	switch(Key_Data){
+	if(ConfigDat.SoundFlags&SNDF_MIDI_ENABLE) switch(Key_Data){
 		case(KEY_UP):
 			if(MidiTempo<100) MidiTempo++;
 			Mid_Tempo(MidiTempo);
@@ -1371,9 +1371,9 @@ FVOID MusicRoomProc(void)
 		break;
 	}
 
-	if(GetAsyncKeyState('F')&0x8000) Mid_FadeOut(120);
+	if(GetAsyncKeyState('F')&0x8000) MusicFade(120);
 
-	if(GetAsyncKeyState('D')&0x8000){
+	if((ConfigDat.SoundFlags&SNDF_MIDI_ENABLE) && (GetAsyncKeyState('D')&0x8000)){
 		if(DevChgWait==0){
 			Mid_ChgDev(1);
 			Mid_TableInit();
@@ -1433,7 +1433,7 @@ FVOID MusicRoomProc(void)
 				TextOut(hdc, 400-40, 144+30+i*16, MCommentBuffer[i], strlen(MCommentBuffer[i]));
 			}
 
-			sprintf(buf,"%.13s",Mid_Dev.name[Mid_Dev.NowID]);
+			sprintf(buf,"%.13s",(ConfigDat.SoundFlags&SNDF_MP3_ENABLE) ? "SC-88Pro MP3" : Mid_Dev.name[Mid_Dev.NowID]);
 			TextOut(hdc,540+2,96-3,buf,strlen(buf));
 
 			strcpy(buf,"秋霜玉    Version 1.005     ★デモ対応版＃★");

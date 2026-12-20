@@ -99,7 +99,7 @@ FBOOL EndingInit(void)
 
 	if(!LoadGraph(GRAPH_ID_ENDING)) return FALSE;
 	if(!LoadStageData(GRAPH_ID_ENDING)) return FALSE;
-	Mid_Stop();
+	MusicStop();
 
 
 	GrpGetPalette(pal);
@@ -537,7 +537,7 @@ FVOID EndingSCLDecode()
 			return;
 
 			case(SCL_MUSIC):
-				if(LoadMusic(cmd[1])) Mid_Play();
+				if(LoadMusic(cmd[1])) MusicPlay();
 				SCL_Now += 2;
 			break;
 

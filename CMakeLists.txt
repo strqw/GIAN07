@@ -15,6 +15,12 @@ add_custom_target(GIAN07Music
   COMMAND ${CMAKE_COMMAND} -E copy_if_different
     "${CMAKE_CURRENT_SOURCE_DIR}/MUSIC.DAT" "$<TARGET_FILE_DIR:GIAN07>/MUSIC.DAT"
   VERBATIM)
+if(IS_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/MP3")
+  add_custom_command(TARGET GIAN07Music POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+      "${CMAKE_CURRENT_SOURCE_DIR}/MP3" "$<TARGET_FILE_DIR:GIAN07>/MP3"
+    VERBATIM)
+endif()
 add_dependencies(GIAN07 GIAN07Music)
 foreach(file GRAPH.DAT Graph2.DAT ENEMY.DAT SOUND.DAT)
   add_custom_command(TARGET GIAN07 POST_BUILD COMMAND ${CMAKE_COMMAND} -E copy_if_different

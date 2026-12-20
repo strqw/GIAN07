@@ -65,6 +65,7 @@ int PASCAL WinMain(HINSTANCE hInstance,HINSTANCE hPrevInstance,LPSTR lpCmdLine,i
 			// １フレーム進める //
 			tempdw = timeGetTime();
 			if(tempdw-WaitTime>=16 || ConfigDat.DrawMode==0){
+				MusicUpdate();
 				GameMain();
 				WaitTime = tempdw;
 			}
@@ -88,11 +89,11 @@ long FAR PASCAL WndProc(HWND hWnd,UINT message,WPARAM wParam,LPARAM lParam)
 			bIsActive = (BOOL)wParam;
 			if(bIsActive){
 				bMouseVisible = FALSE;
-				Mid_Play();
+				MusicFocus(true);
 			}
 			else{
 				bMouseVisible = TRUE;
-				Mid_Stop();
+				MusicFocus(false);
 			}
 		break;
 
@@ -205,7 +206,7 @@ static void AppCleanup(void)
 
 	GrpCleanup();
 	SndCleanup();
-	Mid_Stop();
+	MusicStop();
 	Mid_End();
 	Key_End();
 
